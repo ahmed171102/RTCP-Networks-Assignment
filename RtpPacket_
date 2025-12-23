@@ -1,0 +1,96 @@
+class RtpPacket:
+    """
+    RTP Packet implementation. 
+    
+    Header Format (12 bytes):
+    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+    |V=2|P|X|  CC   |M|     PT      |       Sequence Number         |
+    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+    |                           Timestamp                           |
+    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+    |                             SSRC                              |
+    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+    """
+    
+    HEADER_SIZE = 12
+    
+    def __init__(self):
+        self.header = bytearray(self.HEADER_SIZE)
+        self.payload = b''
+    
+    def encode(self, version, padding, extension, cc, marker, 
+               payload_type, seq_num, timestamp, ssrc, payload):
+        """
+        Encode the RTP packet with header fields and payload.
+        
+        Parameters:
+        - version (2 bits): RTP version, always 2
+        - padding (1 bit): Padding flag
+        - extension (1 bit): Extension flag
+        - cc (4 bits): CSRC count
+        - marker (1 bit): Marker bit
+        - payload_type (7 bits): Type of payload (26 for MJPEG)
+        - seq_num (16 bits): Sequence number, increments per packet
+        - timestamp (32 bits): Timestamp for synchronization
+        - ssrc (32 bits): Synchronization source identifier
+        - payload:  The actual video frame data
+        """
+        # Byte 0: Version (2 bits) | Padding (1 bit) | Extension (1 bit) | CC (4 bits)
+        self.header[0] = (version << 6) | (padding << 5) | (extension << 4) | cc
+        
+        # Byte 1: Marker (1 bit) | Payload Type (7 bits)
+        self.header[1] = (marker << 7) | payload_type
+        
+        # Bytes 2-3: Sequence Number (16 bits, big-endian)
+        self.header[2] = (seq_num >> 8) & 0xFF
+        self.header[3] = seq_num & 0xFF
+        
+        # Bytes 4-7: Timestamp (32 bits, big-endian)
+        self.header[4] = (timestamp >> 24) & 0xFF
+        self.header[5] = (timestamp >> 16) & 0xFF
+        self.header[6] = (timestamp >> 8) & 0xFF
+        self.header[7] = timestamp & 0xFF
+        
+        # Bytes 8-11: SSRC (32 bits, big-endian)
+        self.header[8] = (ssrc >> 24) & 0xFF
+        self. header[9] = (ssrc >> 16) & 0xFF
+        self. header[10] = (ssrc >> 8) & 0xFF
+        self. header[11] = ssrc & 0xFF
+        
+        # Store the payload
+        self. payload = payload
+    
+    def decode(self, byte_stream):
+        """
+        Decode an RTP packet from a byte stream.
+        
+        Parameters: 
+        - byte_stream: Raw bytes of the RTP packet
+        """
+        self.header = bytearray(byte_stream[:self.HEADER_SIZE])
+        self.payload = byte_stream[self. HEADER_SIZE:]
+    
+    def get_packet(self):
+        """Return the complete RTP packet (header + payload)."""
+        return bytes(self.header) + self.payload
+    
+    def get_payload(self):
+        """Return just the payload (video frame)."""
+        return self.payload
+    
+    def get_sequence_number(self):
+        """Extract and return the sequence number from header."""
+        return (self.header[2] << 8) | self.header[3]
+    
+    def get_timestamp(self):
+        """Extract and return the timestamp from header."""
+        return (self. header[4] << 24) | (self.header[5] << 16) | \
+               (self. header[6] << 8) | self.header[7]
+    
+    def get_payload_type(self):
+        """Extract and return the payload type from header."""
+        return self.header[1] & 0x7F
+    
+    def get_version(self):
+        """Extract and return the RTP version from header."""
+        return (self.header[0] >> 6) & 0x03

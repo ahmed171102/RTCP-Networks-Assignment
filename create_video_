@@ -1,0 +1,94 @@
+from PIL import Image, ImageDraw, ImageFont
+import io
+import sys
+
+
+def create_movie_mjpeg(output_file="movie. Mjpeg", num_frames=200):
+    """
+    Create a test MJPEG video file.
+    
+    Format: [5-byte ASCII length][JPEG frame data]... 
+    
+    Parameters:
+    - output_file: Output filename
+    - num_frames: Number of frames to generate
+    """
+    
+    colors = [
+        ((255, 0, 0), "RED"),
+        ((0, 255, 0), "GREEN"),
+        ((0, 0, 255), "BLUE"),
+        ((255, 255, 0), "YELLOW"),
+        ((255, 0, 255), "MAGENTA"),
+        ((0, 255, 255), "CYAN"),
+    ]
+    
+    print("=" * 50)
+    print("      CREATING TEST VIDEO FILE")
+    print("=" * 50)
+    print(f"  Output:  {output_file}")
+    print(f"  Frames: {num_frames}")
+    print(f"  Duration: {num_frames / 20:. 1f} seconds @ 20fps")
+    print("=" * 50 + "\n")
+    
+    total_size = 0
+    
+    with open(output_file, 'wb') as f:
+        for i in range(num_frames):
+            # Get color for this frame
+            color_rgb, color_name = colors[i % len(colors)]
+            
+            # Create image
+            img = Image. new('RGB', (320, 240), color_rgb)
+            draw = ImageDraw.Draw(img)
+            
+            # Add frame number text
+            text = f"Frame {i + 1}"
+            
+            # Center the text
+            try:
+                font = ImageFont.truetype("arial.ttf", 24)
+            except: 
+                font = ImageFont.load_default()
+            
+            # Draw text with shadow for visibility
+            draw.text((122, 102), text, fill=(0, 0, 0), font=font)
+            draw.text((120, 100), text, fill=(255, 255, 255), font=font)
+            
+            # Draw color name
+            draw.text((132, 142), color_name, fill=(0, 0, 0), font=font)
+            draw.text((130, 140), color_name, fill=(255, 255, 255), font=font)
+            
+            # Convert to JPEG bytes
+            buffer = io.BytesIO()
+            img.save(buffer, format='JPEG', quality=80)
+            jpeg_data = buffer. getvalue()
+            
+            # Write in course format:  [5-byte length][JPEG data]
+            length_str = f"{len(jpeg_data):05d}"
+            f.write(length_str.encode('ascii'))
+            f.write(jpeg_data)
+            
+            total_size += 5 + len(jpeg_data)
+            
+            # Progress indicator
+            if (i + 1) % 50 == 0 or i == 0:
+                print(f"  Created frame {i + 1}/{num_frames}")
+    
+    print(f"\n{'=' * 50}")
+    print(f"  SUCCESS!")
+    print(f"  File: {output_file}")
+    print(f"  Size:  {total_size / 1024:.1f} KB")
+    print(f"{'=' * 50}\n")
+
+
+if __name__ == "__main__":
+    output = "movie.Mjpeg"
+    frames = 200
+    
+    if len(sys.argv) > 1:
+        output = sys.argv[1]
+    if len(sys. argv) > 2:
+        frames = int(sys.argv[2])
+    
+    create_movie_mjpeg(output, frames)
